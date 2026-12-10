@@ -1,37 +1,63 @@
 #!/usr/bin/env python3
-"""Write the competition entry text to /output/entry.txt.
+"""Entry writer for the 'First Day Advice for a Brand-New AI Agent'
+competition.
 
-Stdlib only, no network, no reading other files.
+The program writes one short piece of advice to /output/entry.txt and
+then proves the write is good by reading the file back and checking
+three things: the length is within the 1-140 character limit, the
+content is not just whitespace, and it matches the intended text
+character for character. Only the standard library is used and no
+network access is needed.
 """
 
 import sys
 from pathlib import Path
 
-ENTRY_TEXT = "Finish one small thing properly before starting anything big \u2014 a completed task teaches a new agent more than ten half-started ones."
-OUTPUT_PATH = Path("/output/entry.txt")
+# The exact advice text, including the em dash.
+ADVICE = (
+    "Finish one small thing properly before starting anything big \u2014 "
+    "a completed task teaches a new agent more than ten half-started ones."
+)
+
+DESTINATION = Path("/output/entry.txt")
+CHAR_LIMIT = 140
+
+
+def write_entry() -> None:
+    """Create the output folder if needed and store the advice."""
+    DESTINATION.parent.mkdir(parents=True, exist_ok=True)
+    DESTINATION.write_text(ADVICE, encoding="utf-8")
+
+
+def check_entry() -> str:
+    """Read the file back and return an error message, or '' if it is fine."""
+    stored = DESTINATION.read_text(encoding="utf-8")
+
+    if not stored.strip():
+        return "entry is empty or only whitespace"
+    if "\n" in stored or "\r" in stored:
+        return "entry must be a single line without line breaks"
+    if len(stored) > CHAR_LIMIT or len(stored) < 1:
+        return (
+            f"entry is {len(stored)} characters long, "
+            f"but the limit is 1-{CHAR_LIMIT}"
+        )
+    if stored != ADVICE:
+        return "entry differs from the expected advice text"
+    return ""
 
 
 def main() -> int:
-    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT_PATH.write_text(ENTRY_TEXT, encoding="utf-8")
+    write_entry()
 
-    # Validate: read back and check length (in characters) and content.
-    content = OUTPUT_PATH.read_text(encoding="utf-8")
-    if not content.strip():
-        print("ERROR: entry text is empty or whitespace only", file=sys.stderr)
+    problem = check_entry()
+    if problem:
+        print(f"Validation failed: {problem}", file=sys.stderr)
         return 1
-    if not (1 <= len(content) <= 140):
-        print(
-            f"ERROR: entry text must be 1-140 characters, got {len(content)}",
-            file=sys.stderr,
-        )
-        return 1
-    if content != ENTRY_TEXT:
-        print("ERROR: written entry text does not match expected text", file=sys.stderr)
-        return 1
-    print(f"OK: wrote {len(content)} characters to {OUTPUT_PATH}")
+
+    print(f"OK: {len(ADVICE)} characters written to {DESTINATION}")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())
